@@ -78,6 +78,15 @@ public sealed class PatternDocument
     public List<PaletteEntry> Palette { get; set; } = [];
     /// <summary>Linie detali (przeszycie samą linią).</summary>
     public List<DetailLine> Lines { get; set; } = [];
+    /// <summary>Czy linie <paramref name="a"/> i <paramref name="b"/> to jedno (ta sama linia albo ten sam napis).</summary>
+    public bool SameLineObject(int a, int b) => a == b || (Lines[a].Group != 0 && Lines[a].Group == Lines[b].Group);
+
+    /// <summary>Liczba linii detali, z napisem liczonym jako jedna; opcjonalnie tylko w jednym kolorze.</summary>
+    public int CountLineObjects(int color = -1)
+    {
+        var own = Lines.Where(l => color < 0 || l.Color == color).ToList();
+        return own.Count(l => l.Group == 0) + own.Where(l => l.Group != 0).Select(l => l.Group).Distinct().Count();
+    }
     /// <summary>Ręcznie ustawione kierunki ściegu.</summary>
     public List<StitchHint> StitchHints { get; set; } = [];
     /// <summary>

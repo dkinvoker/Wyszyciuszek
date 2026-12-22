@@ -50,6 +50,7 @@ public static class Exporters
         var inv = CultureInfo.InvariantCulture;
         string F(double v) => v.ToString("0.###", inv);
         double wmm = doc.Print.WidthMm, hmm = doc.Print.HeightMm(an.Width, an.Height);
+        var numbersOfThreads = doc.ThreadNumbers();
         var composer = new PatternComposer(doc, an);
         var style = composer.PrintStyle();
         string transform = doc.Print.Mirror ? $" transform=\"matrix(-1 0 0 1 {an.Width} 0)\"" : "";
@@ -63,7 +64,7 @@ public static class Exporters
         {
             if (an.ColorPaths[c].IsEmpty) continue;
             var e = doc.Palette[c];
-            var label = e.IsFabric ? $"{e.Name} (tkanina)" : $"{c + 1} {e.Name}";
+            var label = e.IsFabric ? $"{e.Name} (tkanina)" : $"{numbersOfThreads[c]} {e.Name}";
             sb.Append($"  <g inkscape:groupmode=\"layer\" id=\"kolor-{c + 1}\" inkscape:label=\"{Esc(label)}\"{transform}>\n");
             sb.Append($"    <path fill=\"{doc.DisplayColor(c).Hex}\" fill-rule=\"evenodd\" d=\"{an.ColorPaths[c].ToSvgData()}\"/>\n");
             sb.Append("  </g>\n");

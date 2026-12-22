@@ -16,6 +16,7 @@ Program dla Windows 10/11, napisany w .NET 10 (Native AOT) i WinUI 3, z płótne
 **Upraszczanie**
 - dobór kilku kolorów (2–24) w przestrzeni L\*a\*b\* — tak, jak różnice kolorów widzi oko,
 - wygładzanie zdjęcia z zachowaniem krawędzi (znika faktura i szum, granice plam zostają ostre),
+- proste granice w gradientach i ostre rogi tam, gdzie są na obrazku,
 - usuwanie drobnych plamek i cienkich pasków, których nie da się wyszyć,
 - gładkie kontury (krzywe Béziera) wspólne dla sąsiednich obszarów — bez szczelin i podwójnych linii,
 - **„Moje nici”**: wpisz nici, które masz w pudełku, a wzór użyje tylko ich (dopasowanie CIEDE2000);
@@ -32,6 +33,7 @@ Program dla Windows 10/11, napisany w .NET 10 (Native AOT) i WinUI 3, z płótne
   zamienione na linie detali (Shift+L — zaznaczony obszar),
 - widoki: oryginał, porównanie przed/po z suwakiem, kolory nici, wzór do druku, kontury na oryginale,
 - **linie detali** — oczy, wąsy, łodyżki jako samo przeszycie wybraną nicią, bez nowego obszaru (Shift — prosta),
+- **napisy** — imię, data albo dedykacja dowolną czcionką: przeszycie jedną linią albo litery do wypełnienia,
 - **kierunek ściegu** — strzałki w obszarach dobierane automatycznie, zmieniane przeciągnięciem myszą,
 - pełne cofanie i ponawianie (także ponownego uproszczenia — ręczne poprawki da się odzyskać),
 - **kolor tkaniny** — gotowe materiały (biel, len, jeans, czerń…) albo własny kolor; podgląd pokazuje nici na tym
@@ -87,6 +89,7 @@ Program dla Windows 10/11, napisany w .NET 10 (Native AOT) i WinUI 3, z płótne
 | Ctrl+P | drukuj |
 | V, G, B, I | zaznaczanie, wiaderko, pędzel, pipeta |
 | L, D | linia detalu, kierunek ściegu |
+| T | napis |
 | Shift+L | zaznaczony obszar → linia detalu |
 | Z | lupa przy kursorze |
 | Delete | usuń zaznaczoną linię detalu |

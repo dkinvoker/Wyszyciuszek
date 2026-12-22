@@ -294,7 +294,7 @@ public sealed partial class MainWindow
                     row.Stats.Foreground = isShort || isWeak ? Res("HaftThreadBrush") : Res("HaftTextDimBrush");
                     double cm2 = stats.ColorArea[i] * Doc.MmPerPixel * Doc.MmPerPixel / 100;
                     var thread = usage is not null && usage[i].Meters > 0 ? $" · nici ok. {ThreadEstimator.Meters(usage[i].Meters)}" : "";
-                    var lines = Doc.Lines.Count(l => l.Color == i) is var ln and > 0 ? $" · linie detali: {ln}" : "";
+                    var lines = Doc.CountLineObjects(i) is var ln and > 0 ? $" · linie detali: {ln}" : "";
                     var spool = stock.ContainsKey(i)
                         ? sc.Short
                             ? $"\nNa szpulce {ThreadEstimator.Meters(sc.OnSpool)} — zabraknie ok. {ThreadEstimator.Meters(sc.Missing)}."

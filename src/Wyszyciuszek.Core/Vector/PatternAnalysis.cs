@@ -51,6 +51,9 @@ public sealed class PatternAnalysis
         return Components.Map[y * Width + x];
     }
 
+    /// <summary>Do tej gładkości linii ostre rogi zostają ostre; powyżej wszystko się zaokrągla („miękkie łuki”).</summary>
+    public const int KeepCornersUpTo = 7;
+
     /// <summary>Parametry wygładzenia linii dla suwaka „gładkość” 0–10.</summary>
     public static (int Iterations, float Tolerance) SmoothingFor(int smoothness)
     {
@@ -75,10 +78,13 @@ public sealed class PatternAnalysis
             var pts = Densify(chain.Vertices, w1, chain.Closed);
             // krótkie łamane wygładzamy słabiej, żeby małe wysepki nie znikały
             int it = Math.Min(iterations, Math.Max(1, pts.Length / 3));
-            var smooth = Curves.Taubin(pts, it, chain.Closed);
-            if (chain.Closed) smooth = PreserveArea(pts, smooth);
+            var corners = smoothness <= KeepCornersUpTo ? Curves.FindCorners(pts, chain.Closed) : null;
+            var smooth = Curves.Taubin(pts, it, chain.Closed, corners);
+            if (chain.Closed && corners is null) smooth = PreserveArea(pts, smooth);
             var simple = Curves.Simplify(smooth, tolerance, chain.Closed);
-            curves[i] = Curves.CatmullRom(simple, chain.Closed);
+            HashSet<Vector2>? sharp = null;
+            if (corners is not null) sharp = pts.Where((_, k) => corners[k]).ToHashSet();
+            curves[i] = Curves.CatmullRom(simple, chain.Closed, sharp is null ? null : sharp.Contains);
         });
         ct.ThrowIfCancellationRequested();
 

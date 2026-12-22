@@ -59,4 +59,57 @@ public static class Filters
         });
         return dst;
     }
+
+    /// <summary>
+    /// Mocne odszumianie w dużej skali z zachowaniem krawędzi (à trous: małe okno 5×5 z coraz większymi odstępami).
+    /// Po nim gradient jest naprawdę gładki, więc granica między odcieniami nie faluje razem z szumem zdjęcia.
+    /// </summary>
+    /// <param name="levels">Liczba przejść; zasięg to ok. 2^(levels+2) pikseli.</param>
+    public static LabImage EdgeAvoidingBlur(LabImage src, int levels, float sigmaColor, CancellationToken ct = default)
+    {
+        int w = src.Width, h = src.Height;
+        float[] kernel = [1 / 16f, 4 / 16f, 6 / 16f, 4 / 16f, 1 / 16f];
+        var options = new ParallelOptions { CancellationToken = ct };
+        for (int level = 0; level < levels; level++)
+        {
+            int step = 2 << level;
+            var from = src;
+            var dst = new LabImage(w, h);
+            // waga koloru Tukeya: jak Gauss, ale liczona bez exp i równa zeru po drugiej stronie wyraźnej krawędzi
+            float reach = 1f / (6 * sigmaColor * sigmaColor);
+            Parallel.For(0, h, options, y =>
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    float l0 = from.L[i], a0 = from.A[i], b0 = from.B[i];
+                    float sw = 0, sl = 0, sa = 0, sb = 0;
+                    for (int ky = -2; ky <= 2; ky++)
+                    {
+                        int yy = y + ky * step;
+                        if (yy < 0 || yy >= h) continue;
+                        for (int kx = -2; kx <= 2; kx++)
+                        {
+                            int xx = x + kx * step;
+                            if (xx < 0 || xx >= w) continue;
+                            int j = yy * w + xx;
+                            float dl = from.L[j] - l0, da = from.A[j] - a0, db = from.B[j] - b0;
+                            float near = 1 - (dl * dl + da * da + db * db) * reach;
+                            if (near <= 0) continue;
+                            float wt = kernel[ky + 2] * kernel[kx + 2] * near * near;
+                            sw += wt;
+                            sl += wt * from.L[j];
+                            sa += wt * from.A[j];
+                            sb += wt * from.B[j];
+                        }
+                    }
+                    dst.L[i] = sl / sw;
+                    dst.A[i] = sa / sw;
+                    dst.B[i] = sb / sw;
+                }
+            });
+            src = dst;
+        }
+        return src;
+    }
 }

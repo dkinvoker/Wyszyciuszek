@@ -62,6 +62,7 @@ public sealed partial class MainWindow : Window
         SetupWindow();
         SetupControls();
         SetupView();
+        SetupText();
         SetupUpdates();
         SetupAutosave();
 
@@ -234,6 +235,7 @@ public sealed partial class MainWindow : Window
     private void OnSessionChanged(ChangeKind kind)
     {
         _changeCount++;
+        if (View.Tool == EditTool.Text && (kind.HasFlag(ChangeKind.Print) || kind.HasFlag(ChangeKind.Labels))) UpdateTextScale();
         if (kind.HasFlag(ChangeKind.Labels))
         {
             View.CheckSize();
@@ -548,12 +550,20 @@ public sealed partial class MainWindow : Window
         ToolPicker.IsChecked = tool == EditTool.Picker;
         ToolLine.IsChecked = tool == EditTool.Line;
         ToolDirection.IsChecked = tool == EditTool.Direction;
+        ToolText.IsChecked = tool == EditTool.Text;
+        TextPanel.Visibility = tool == EditTool.Text ? Visibility.Visible : Visibility.Collapsed;
+        if (tool == EditTool.Text)
+        {
+            PrepareTextPanel();
+            ScheduleLettering();
+            TextBoxInput.Focus(FocusState.Programmatic);
+        }
         BrushPanel.Visibility = tool == EditTool.Brush ? Visibility.Visible : Visibility.Collapsed;
         // malowanie na oryginale nic nie pokazuje — przełącz na kolory (strzałki są w kolorach i na wzorze)
         bool needsColors = tool switch
         {
             EditTool.Brush or EditTool.Fill => View.Mode is ViewMode.Original or ViewMode.Overlay,
-            EditTool.Line => View.Mode is ViewMode.Original,
+            EditTool.Line or EditTool.Text => View.Mode is ViewMode.Original,
             EditTool.Direction => View.Mode is not (ViewMode.Colors or ViewMode.Pattern),
             _ => false,
         };
@@ -685,6 +695,7 @@ public sealed partial class MainWindow : Window
             case VirtualKey.L when shift: ConvertSelectedToLine(); break;
             case VirtualKey.L: SetTool(EditTool.Line); break;
             case VirtualKey.D: SetTool(EditTool.Direction); break;
+            case VirtualKey.T: SetTool(EditTool.Text); break;
             case VirtualKey.Delete: case VirtualKey.Back: if (!DeleteSelectedLine()) return; break;
             case VirtualKey.F5: Projector_Click(this, new RoutedEventArgs()); break;
             case VirtualKey.Number1: SetViewMode(ViewMode.Original); break;
@@ -785,14 +796,15 @@ public sealed partial class MainWindow : Window
             EditTool.Brush => "Maluj wybraną nicią, by poprawić kształty. [ i ] zmieniają rozmiar pędzla. Prawy przycisk — pipeta.",
             EditTool.Line => "Rysuj linię detalu wybraną nicią (oczy, wąsy, łodyżki). Shift — prosta. Zaznaczysz ją strzałką (V), usuniesz klawiszem Delete.",
             EditTool.Direction => "Przeciągnij w obszarze w stronę, w którą chcesz szyć. Samo kliknięcie przywraca kierunek automatyczny (grubsze strzałki — ustawione ręcznie).",
+            EditTool.Text => "Wpisz napis w panelu i kliknij jego miejsce na wzorze. Kolor — wybrana nić na liście. Nie to miejsce? Ctrl+Z i jeszcze raz.",
             _ => "Kliknij na wzorze, by wybrać nić do malowania.",
         };
         if (Doc is { } doc && View.SelectedLine is var li and >= 0 && li < doc.Lines.Count)
         {
             var line = doc.Lines[li];
             var name = line.Color < doc.Palette.Count ? doc.Palette[line.Color].Name : "";
-            double cm = line.Length * doc.MmPerPixel / 10;
-            HintText.Text = $"Zaznaczona linia detalu: nić {doc.ThreadLabel(line.Color)} „{name}” · {cm:0.#} cm — kliknij inną nić na liście, by ją zmienić; Delete usuwa linię.";
+            double cm = doc.Lines.Where((_, i) => doc.SameLineObject(li, i)).Sum(l => l.Length) * doc.MmPerPixel / 10;
+            HintText.Text = $"{(line.Group == 0 ? "Zaznaczona linia detalu" : "Zaznaczony napis")}: nić {doc.ThreadLabel(line.Color)} „{name}” · {cm:0.#} cm — kliknij inną nić na liście, by ją zmienić; Delete usuwa całość.";
             return;
         }
         int region = View.SelectedRegion;

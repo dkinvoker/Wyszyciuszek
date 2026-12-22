@@ -14,10 +14,11 @@ public static class Centerline
     public static List<Vector2> Of(Components comp, int region) => Lines(comp, region).FirstOrDefault() ?? [];
 
     /// <summary>
-    /// Wszystkie linie obszaru: najpierw najdłuższa, potem gałęzie dłuższe niż ok. dwie szerokości paska — każda
+    /// Wszystkie linie obszaru: najpierw najdłuższa, potem gałęzie dłuższe niż <paramref name="branchWidths"/> szerokości paska — każda
     /// zaczyna się w miejscu rozgałęzienia, więc linie się stykają.
     /// </summary>
-    public static List<List<Vector2>> Lines(Components comp, int region)
+    /// <param name="branchWidths">Najkrótsza gałąź, w szerokościach paska (litery mają krótkie, ale ważne kreski).</param>
+    public static List<List<Vector2>> Lines(Components comp, int region, float branchWidths = 3)
     {
         int w = comp.Width, h = comp.Height;
         int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1, area = 0;
@@ -46,8 +47,9 @@ public static class Centerline
         if (skeleton < 2) return [Smooth(AxisLine(comp, region, area))];
 
         // szkielet kończy się pół szerokości przed końcem plamy — wolne końce przedłużamy
-        float half = Math.Max(0.5f, area / (float)skeleton / 2);
-        int minBranch = Math.Max(3, (int)Math.Ceiling(half * 6)); // gałąź krótsza niż ~3 szerokości to tylko ząbek
+        // (zwarta plamka ma szkielet z kilku pikseli — wtedy ogranicza ją promień koła o tym samym polu)
+        float half = Math.Max(0.5f, Math.Min(area / (float)skeleton / 2, MathF.Sqrt(area / MathF.PI)));
+        int minBranch = Math.Max(3, (int)Math.Ceiling(half * 2 * branchWidths)); // krótsza gałąź to tylko ząbek
         var used = new bool[m.Length];
         var lines = new List<List<Vector2>>();
         while (Array.IndexOf(m, (byte)1) is var start and >= 0)

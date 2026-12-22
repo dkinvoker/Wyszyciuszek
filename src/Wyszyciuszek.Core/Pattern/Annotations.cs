@@ -14,7 +14,10 @@ public sealed class DetailLine
     /// <summary>Nić (indeks palety).</summary>
     public int Color { get; set; }
 
-    public DetailLine Clone() => new() { Points = [.. Points], Color = Color };
+    /// <summary>Wspólny numer linii jednego napisu (0 — osobna linia). Zaznacza się, przebarwia i usuwa je razem.</summary>
+    public int Group { get; set; }
+
+    public DetailLine Clone() => new() { Points = [.. Points], Color = Color, Group = Group };
 
     /// <summary>Długość łamanej w pikselach obrazu roboczego.</summary>
     public float Length

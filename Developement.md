@@ -11,16 +11,16 @@ Orientacyjna ilość pracy: **[S]** mała, **[M]** średnia, **[L]** duża.
   drukarki.
 - **1.3:** „Moje nici” w CSV, metry na szpulce z ostrzeżeniem o braku nici, gęstość wypełnienia, kolor tkaniny
   z ostrzeżeniem o słabym kontraście, lupa i minimapa, odhaczanie i siatka 1 cm w projektorze.
+- **1.4:** prostsze granice w gradientach, bez kolców i z ostrymi rogami, napisy.
 
 Szczegóły w [CHANGELOG.md](CHANGELOG.md).
 
 ## ⭐ Na początek (największy zysk za najmniej pracy)
 
-1. **Napisy [M]** — imię albo data na prezent: tekst zamieniony na linie detali albo obszary.
-2. **Ekran powitalny z miniaturami [S]** — ostatnie projekty jako obrazki.
-3. **Historia zmian jako lista [S]** — „Wiaderko: dach → Żółty”, skok do dowolnego kroku.
-4. **Wiaderko na oryginale [S]** — szybkie wydzielenie fragmentu, którego upraszczanie nie złapało.
-5. **Zamiana palety [S]** — cały wzór w pastelach, sepii albo w trzech odcieniach jednego koloru.
+1. **Ekran powitalny z miniaturami [S]** — ostatnie projekty jako obrazki.
+2. **Historia zmian jako lista [S]** — „Wiaderko: dach → Żółty”, skok do dowolnego kroku.
+3. **Wiaderko na oryginale [S]** — szybkie wydzielenie fragmentu, którego upraszczanie nie złapało.
+4. **Zamiana palety [S]** — cały wzór w pastelach, sepii albo w trzech odcieniach jednego koloru.
 
 ## 🧵 Upraszczanie
 
@@ -61,7 +61,7 @@ Szczegóły w [CHANGELOG.md](CHANGELOG.md).
 
 - **Edycja linii detali [M]:** przeciąganie punktów, dokładanie odcinków, grubość (linia pojedyncza, potrójna, satyna)
   i ścieg ozdobny (np. ząbki) widoczny na wzorze.
-- **Napisy [M]:** imię albo data do wyszycia — dowolna czcionka zamieniona na linie detali albo obszary.
+- **Napisy: przesuwanie i łuk [S]:** przeciąganie wstawionego napisu, obrót i tekst po łuku (np. wokół tamborka).
 - **Edycja konturu [L]:** przeciąganie punktów linii, wygładzanie fragmentu, prostowanie odcinka. Mapa kolorów
   aktualizuje się według nowej linii.
 - **Zaznaczanie wielu obszarów [M]:** lasso albo Shift+klik, a potem jedna operacja dla wszystkich (kolor, połączenie,

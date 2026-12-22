@@ -85,7 +85,8 @@ public class SimplifierTests
     [Fact]
     public void Smoothing_zero_means_no_filtering()
     {
-        Assert.Equal((0, 0f, 0, 0), new SimplifyOptions { Smoothing = 0 }.SmoothingParameters());
+        Assert.Equal((0, 0f, 0), new SimplifyOptions { Smoothing = 0 }.SmoothingParameters());
+        Assert.Equal((0, 0f, 0), new SimplifyOptions { Smoothing = 0 }.BoundaryParameters());
         Assert.True(new SimplifyOptions { Smoothing = 10 }.SmoothingParameters().Radius > new SimplifyOptions { Smoothing = 2 }.SmoothingParameters().Radius);
     }
 }

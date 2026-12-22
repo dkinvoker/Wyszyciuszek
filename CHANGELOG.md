@@ -1,5 +1,21 @@
 # Zmiany
 
+## 1.4
+
+- **Gładsze, wierniejsze kontury.** Granice w gradientach (niebo, trawa, policzki) są teraz prawie proste zamiast
+  poszarpanych: program odszumia obraz w większej skali i prostuje granicę tam, gdzie dwa odcienie pasują tak samo
+  dobrze, a wyraźne krawędzie zostawia na miejscu.
+- **Bez haczyków i kolców:** cienkie paski z rozmytych krawędzi znikają także wtedy, gdy są przyrośnięte do dużej plamy,
+  a krawędź wypada tam, gdzie na obrazku. Prawdziwe cienkie kreski połączone z plamą (kontur rysunku, wąsy) zostają.
+- **Ostre rogi:** dachy, okna i drzwi nie zaokrąglają się przy „Gładkości linii” do 7 (8–10 to nadal miękkie łuki).
+  Linie nie robią już pętelek na styku krótkiego i długiego odcinka.
+- **Napisy** (T): imię, data albo dedykacja dowolną czcionką z Windows, z podglądem pod kursorem i wysokością liter
+  w milimetrach. *Linią* — przeszycie środkiem liter, *Wypełnione* — litery jako obszary. Napis z linii jest jednym
+  obiektem: ma jeden numer nici, razem się zaznacza, przebarwia i usuwa.
+- Poprawka: numery warstw w SVG zgadzają się z legendą i wydrukiem, gdy któryś kolor to tkanina (były przesunięte).
+- Poprawka: okrągłe plamki zamieniane na linie (Shift+L, „Paski na linie”) nie dają już zbyt długich kresek.
+- Zapisane projekty się nie zmieniają, ale ponowne uproszczenie tego samego obrazka da trochę inny wzór niż w 1.3.
+
 ## 1.3
 
 - **„Moje nici” w pliku CSV:** wczytywanie i zapis pudełka z nićmi (Nazwa; Kolor; Metry na szpulce). Plik otwiera

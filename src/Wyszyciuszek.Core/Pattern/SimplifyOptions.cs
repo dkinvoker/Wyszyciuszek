@@ -51,16 +51,22 @@ public sealed class SimplifyOptions
         return Math.Max(4, (int)Math.Round(width * height * fraction));
     }
 
-    /// <summary>Parametry filtra bilateralnego i liczba przejść filtra większościowego dla danego wygładzenia.</summary>
-    public (int Radius, float SigmaColor, int Passes, int ModePasses) SmoothingParameters()
+    /// <summary>Parametry filtra bilateralnego dla danego wygładzenia.</summary>
+    public (int Radius, float SigmaColor, int Passes) SmoothingParameters()
     {
         int s = Math.Clamp(Smoothing, 0, 10);
-        if (s == 0) return (0, 0, 0, 0);
-        return (1 + s / 2, 6f + s * 1.6f, s >= 7 ? 2 : 1, (s + 2) / 3);
+        if (s == 0) return (0, 0, 0);
+        return (1 + s / 2, 6f + s * 1.6f, s >= 7 ? 2 : 1);
     }
 
-    /// <summary>Przejścia filtra „najczęstszy kolor” o promieniu 2 (prostuje fale na granicach) — od średniego wygładzenia.</summary>
-    public int PluralityPasses => Math.Clamp(Smoothing, 0, 10) switch { < 3 => 0, < 7 => 1, _ => 2 };
+    /// <summary>
+    /// Prostowanie granic z oglądaniem się na obraz: promień otoczenia, jego waga (ΔE²) i liczba przejść.
+    /// </summary>
+    public (int Radius, float Strength, int Passes) BoundaryParameters()
+    {
+        int s = Math.Clamp(Smoothing, 0, 10);
+        return s == 0 ? (0, 0, 0) : (2 + (s + 1) / 3, 60f * s, 4 + s);
+    }
 
     /// <summary>Najmniejsza „grubość” plamy (promień w pikselach) — cieńsze paski wtapiają się w sąsiadów.</summary>
     public float MinRegionRadius => Math.Clamp(Detail, 1, 10) switch { >= 8 => 1.5f, >= 4 => 2.1f, _ => 2.6f };

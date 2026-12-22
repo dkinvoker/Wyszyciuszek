@@ -264,11 +264,37 @@ public sealed class EditorSession
         return lines.Count;
     }
 
+    /// <summary>
+    /// Wstawia napis środkiem w <paramref name="at"/>: jako linie detali (jedna grupa) albo obszary. Jeden krok cofania.
+    /// Zwraca false, gdy napis nie mieści się na wzorze albo nic nie zmienia.
+    /// </summary>
+    public bool AddLettering(Lettering text, Vector2 at, float scale, int color)
+    {
+        if (!ValidColor(color) || !Document.HasPattern || !text.Fits(at, scale, Document.Width, Document.Height)) return false;
+        if (text.Style == LetteringStyle.Areas)
+        {
+            var labels = (byte[])Document.Labels.Clone();
+            if (text.Paint(labels, Document.Width, Document.Height, at, scale, (byte)color) == 0) return false;
+            PushUndo();
+            Document.Labels = labels;
+            Raise(ChangeKind.Labels);
+            return true;
+        }
+        if (text.Strokes.Count == 0) return false;
+        PushUndo();
+        int group = Document.Lines.Count == 0 ? 1 : Document.Lines.Max(l => l.Group) + 1;
+        Document.Lines.AddRange(text.LinesAt(at, scale).Select(p => new DetailLine { Points = p, Color = color, Group = group }));
+        Raise(ChangeKind.Annotations);
+        return true;
+    }
+
+    /// <summary>Usuwa linię detalu (z napisu — cały napis).</summary>
     public bool DeleteLine(int index)
     {
         if (index < 0 || index >= Document.Lines.Count) return false;
         PushUndo();
-        Document.Lines.RemoveAt(index);
+        var remove = Document.Lines.Where((_, i) => Document.SameLineObject(index, i)).ToHashSet();
+        Document.Lines.RemoveAll(remove.Contains);
         Raise(ChangeKind.Annotations);
         return true;
     }
@@ -277,7 +303,8 @@ public sealed class EditorSession
     {
         if (index < 0 || index >= Document.Lines.Count || !ValidColor(color) || Document.Lines[index].Color == color) return false;
         PushUndo();
-        Document.Lines[index].Color = color;
+        for (int i = 0; i < Document.Lines.Count; i++)
+            if (Document.SameLineObject(index, i)) Document.Lines[i].Color = color;
         Raise(ChangeKind.Annotations);
         return true;
     }

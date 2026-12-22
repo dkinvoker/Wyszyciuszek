@@ -20,7 +20,7 @@ namespace Wyszyciuszek.Canvas;
 
 public enum ViewMode { Original, Compare, Colors, Pattern, Overlay }
 
-public enum EditTool { Select, Fill, Brush, Picker, Line, Direction }
+public enum EditTool { Select, Fill, Brush, Picker, Line, Direction, Text }
 
 /// <summary>
 /// Płótno: oryginał, porównanie, kolory, wzór do druku, kontury na oryginale. Zoom kółkiem, przesuwanie środkowym
@@ -83,6 +83,8 @@ public sealed partial class PatternView : UserControl
     public event Action<IReadOnlyList<Vector2>, int>? LineFinished;
     /// <summary>Kierunek ściegu: punkt w obszarze i kąt w stopniach (null = przywróć automatyczny).</summary>
     public event Action<Vector2, float?>? DirectionSet;
+    /// <summary>Kliknięto miejsce na środek napisu (piksele obrazu roboczego).</summary>
+    public event Action<Vector2>? TextPlaced;
     public event Action<int>? HoverChanged;
     public event Action? ZoomChanged;
     public event Action<IReadOnlyList<string>>? FilesDropped;
@@ -171,6 +173,17 @@ public sealed partial class PatternView : UserControl
 
     /// <summary>Promień pędzla w pikselach obrazu roboczego.</summary>
     public float BrushRadius { get; set; } = 6;
+
+    private Lettering? _lettering;
+    private float _letteringScale = 1;
+
+    /// <summary>Napis pod kursorem narzędzia „Napis” i jego skala (piksele wzoru na piksel napisu).</summary>
+    public void SetLettering(Lettering? lettering, float scale)
+    {
+        _lettering = lettering;
+        _letteringScale = scale;
+        _canvas.Invalidate();
+    }
 
     public bool OutlinesInColors
     {
@@ -352,6 +365,7 @@ public sealed partial class PatternView : UserControl
         DrawBrushPreview(ds);
         DrawLinePreview(ds);
         DrawDirectionPreview(ds);
+        DrawTextPreview(ds);
         DrawMinimap(ds, sender.ActualSize, w, h);
         DrawLoupe(ds, sender.ActualSize, w, h);
         _cache.EndFrame();
@@ -505,6 +519,7 @@ public sealed partial class PatternView : UserControl
                 DrawBrushPreview(ds);
                 DrawLinePreview(ds);
                 DrawDirectionPreview(ds);
+                DrawTextPreview(ds);
                 if (_tool != EditTool.Brush)
                 {
                     // krzyżyk w punkcie kursora
@@ -613,10 +628,11 @@ public sealed partial class PatternView : UserControl
         // linie detali: zaznaczona i pod kursorem
         if (_composer is null || _doc is null) return;
         var lines = _composer.LinePaths;
-        if (_selectedLine >= 0 && _selectedLine < lines.Length)
+        for (int i = 0; i < lines.Length && _selectedLine >= 0 && _selectedLine < lines.Length && lines.Length == _doc.Lines.Count; i++)
         {
-            surface.Stroke(lines[_selectedLine], new(255, 255, 255), 5f / _zoom);
-            surface.Stroke(lines[_selectedLine], new(226, 87, 76), 2.5f / _zoom, [6f / _zoom, 4f / _zoom]);
+            if (!_doc.SameLineObject(_selectedLine, i)) continue; // napis zaznacza się w całości
+            surface.Stroke(lines[i], new(255, 255, 255), 5f / _zoom);
+            surface.Stroke(lines[i], new(226, 87, 76), 2.5f / _zoom, [6f / _zoom, 4f / _zoom]);
         }
         if (_tool == EditTool.Select && _drag == DragKind.None && _hoverLine >= 0 && _hoverLine < lines.Length && _hoverLine != _selectedLine)
         {
@@ -693,6 +709,37 @@ public sealed partial class PatternView : UserControl
             ds.DrawLine(ToScreen(pts[i - 1]), ToScreen(pts[i]), Color.FromArgb(160, 0, 0, 0), width + 2, _round);
         }
         for (int i = 1; i < pts.Count; i++) ds.DrawLine(ToScreen(pts[i - 1]), ToScreen(pts[i]), color, width, _round);
+    }
+
+    /// <summary>Napis pod kursorem: w kolorze nici, a czerwony, gdy nie mieści się na wzorze.</summary>
+    private void DrawTextPreview(CanvasDrawingSession ds)
+    {
+        if (_tool != EditTool.Text || _lettering is null || _doc is null || _pointerWorld is not { } pw || _spaceDown || _drag != DragKind.None) return;
+        bool fits = _lettering.Fits(pw, _letteringScale, _doc.Width, _doc.Height);
+        var color = !fits ? new Rgb(226, 87, 76) : PaintColor >= 0 && PaintColor < _doc.Palette.Count ? _doc.Palette[PaintColor].Color : Rgb.Black;
+        var halo = color.PrefersLightText ? Rgb.White : Rgb.Black;
+        float k = _letteringScale * _zoom;
+        float width = Math.Max(0.8f * PxPerMm * _zoom, 2.2f) / k;
+        ds.Transform = Matrix3x2.CreateScale(k) * Matrix3x2.CreateTranslation(ToScreen(pw));
+        var surface = new Win2DSurface(ds, _cache);
+        try
+        {
+            if (_lettering.Style == LetteringStyle.Areas)
+            {
+                surface.Stroke(_lettering.Shape, halo, 2.5f / k);
+                surface.Fill(_lettering.Shape, color);
+            }
+            else
+            {
+                surface.Stroke(_lettering.Shape, halo, width + 2f / k);
+                surface.Stroke(_lettering.Shape, color, width);
+            }
+        }
+        finally
+        {
+            surface.PopAll();
+            ds.Transform = Matrix3x2.Identity;
+        }
     }
 
     private void DrawDirectionPreview(CanvasDrawingSession ds)
@@ -797,6 +844,10 @@ public sealed partial class PatternView : UserControl
                     SelectedRegion = RegionAt(world);
                     RegionSelected?.Invoke(_selected);
                 }
+            }
+            else if (_tool == EditTool.Text)
+            {
+                TextPlaced?.Invoke(world);
             }
             else if (_tool == EditTool.Fill)
             {

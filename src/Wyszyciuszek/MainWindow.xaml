@@ -184,6 +184,10 @@
                                           ToolTipService.ToolTip="Kierunek ściegu (D) — przeciągnij w obszarze tak, jak chcesz szyć · klik przywraca kierunek automatyczny">
                                 <PathIcon Data="M3,21 L3.6,13.4 L6.4,16.2 L16.2,6.4 L13.4,3.6 L21,3 L20.4,10.6 L17.6,7.8 L7.8,17.6 L10.6,20.4 Z" />
                             </ToggleButton>
+                            <ToggleButton x:Name="ToolText" Style="{StaticResource ToolToggleStyle}" Click="Tool_Click" Tag="Text"
+                                          ToolTipService.ToolTip="Napis (T) — imię, data albo dedykacja dowolną czcionką, jako linie do przeszycia albo obszary">
+                                <PathIcon Data="M4,4 L20,4 L20,8.6 L17.8,8.6 L17.8,6.2 L13.2,6.2 L13.2,17.8 L15.6,17.8 L15.6,20 L8.4,20 L8.4,17.8 L10.8,17.8 L10.8,6.2 L6.2,6.2 L6.2,8.6 L4,8.6 Z" />
+                            </ToggleButton>
                             <Rectangle Height="1" Margin="6,4" Fill="{StaticResource HaftLineBrush}" />
                             <!-- aktualny kolor pędzla -->
                             <Border x:Name="PaintSwatch" Width="30" Height="30" CornerRadius="15" Margin="5,2,5,4" BorderThickness="2"
@@ -200,6 +204,28 @@
                             <TextBlock Text="Pędzel" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource HaftTextDimBrush}" />
                             <Slider x:Name="BrushSlider" Width="150" Minimum="1" Maximum="60" Value="6" StepFrequency="0.5" ValueChanged="BrushSlider_ValueChanged" VerticalAlignment="Center" />
                             <TextBlock x:Name="BrushSizeText" Text="6 px" Width="80" VerticalAlignment="Center" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- napis -->
+                    <Border x:Name="TextPanel" Style="{StaticResource FloatingCardStyle}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Margin="72,200,0,0" Padding="12" Width="290" Visibility="Collapsed">
+                        <StackPanel Spacing="8">
+                            <TextBox x:Name="TextBoxInput" PlaceholderText="Imię, data, dedykacja…" MaxLength="60" TextChanged="Text_Changed" />
+                            <ComboBox x:Name="TextFontCombo" HorizontalAlignment="Stretch" SelectionChanged="TextOption_Changed" ToolTipService.ToolTip="Czcionka — odręczne najlepiej szyje się jedną linią" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <NumberBox x:Name="TextHeightBox" Header="Litery (mm)" Minimum="3" Maximum="300" Value="12" SmallChange="1" SpinButtonPlacementMode="Compact"
+                                           ValueChanged="TextHeight_Changed" ToolTipService.ToolTip="Wysokość dużych liter na tkaninie" />
+                                <ComboBox x:Name="TextStyleCombo" Grid.Column="1" Header="Wyszycie" HorizontalAlignment="Stretch" SelectionChanged="TextOption_Changed">
+                                    <ComboBoxItem Content="Linią" />
+                                    <ComboBoxItem Content="Wypełnione" />
+                                </ComboBox>
+                            </Grid>
+                            <TextBlock x:Name="TextSizeText" Style="{StaticResource HintTextStyle}" />
                         </StackPanel>
                     </Border>
 

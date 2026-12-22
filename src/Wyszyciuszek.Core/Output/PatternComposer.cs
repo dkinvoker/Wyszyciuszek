@@ -176,8 +176,10 @@ public sealed class PatternComposer : IPageSource
     private void DrawLineNumbers(IDrawSurface s, DesignStyle style, int[] numbers, RectF visible)
     {
         float size = Math.Min(style.MaxFont, style.MinFont * 1.35f);
+        var numbered = new HashSet<int>(); // napis ma jeden numer, przy pierwszej literze
         foreach (var line in _doc.Lines)
         {
+            if (line.Group != 0 && !numbered.Add(line.Group)) continue;
             if (line.Points.Count < 2 || line.Color < 0 || line.Color >= numbers.Length || numbers[line.Color] == 0) continue;
             var p0 = line.Points[0];
             var next = line.Points.FirstOrDefault(p => Vector2.Distance(p, p0) > 0.5f, line.Points[^1]);
@@ -433,7 +435,7 @@ public sealed class PatternComposer : IPageSource
         var info = new List<(string Text, Rgb Color)>
         {
             ($"Rozmiar {Cm(L.DesignWidth)} × {Cm(L.DesignHeight)} cm · nici: {stitchedCount} · obszary: {_an.RegionCount}"
-                + (_doc.Lines.Count > 0 ? $" · linie detali: {_doc.Lines.Count}" : "")
+                + (_doc.Lines.Count > 0 ? $" · linie detali: {_doc.CountLineObjects()}" : "")
                 + (hoop is null ? "" : $" · tamborek: {hoop.Name}"), Gray),
             (L.Tiles.Count > 1
                 ? $"Wzór na {L.Tiles.Count} kartkach ({L.Columns}×{L.Rows}): nałóż je tak, by krzyżyki się pokryły, i sklej."
@@ -497,9 +499,9 @@ public sealed class PatternComposer : IPageSource
             int regionCount = i < _an.ColorRegionCount.Length ? _an.ColorRegionCount[i] : 0;
             var detail = e.IsFabric
                 ? "tkanina — nie szyjemy" + (_doc.FabricColor is { } f ? $" ({Fabrics.NameFor(f)})" : "")
-                  + (u.Lines > 0 ? $" · linie: {u.Lines} · ok. {ThreadEstimator.Meters(u.Meters)}" : "")
+                  + (u.Lines > 0 ? $" · linie: {_doc.CountLineObjects(i)} · ok. {ThreadEstimator.Meters(u.Meters)}" : "")
                 : $"{e.Color.Hex} · {Pct(area / pixels)} · {Num(u.FillCm2)} cm² · obszary: {regionCount}"
-                  + (u.Lines > 0 ? $" · linie: {u.Lines}" : "")
+                  + (u.Lines > 0 ? $" · linie: {_doc.CountLineObjects(i)}" : "")
                   + $" · ok. {ThreadEstimator.Meters(u.Meters)}";
             s.Text(detail, new Vector2((float)pw - m, cy + 1.3f), 3f, Gray, TextAnchor.End);
             float nx = sx + 20;

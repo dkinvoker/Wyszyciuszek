@@ -37,6 +37,10 @@ public sealed class AppSettings
     public double PrintScaleY { get; set; } = 1;
     /// <summary>Kalibrację stosować też w PDF (gdy PDF drukuje się na tej samej drukarce).</summary>
     public bool CalibratePdf { get; set; }
+    /// <summary>Ostatnio użyty napis: czcionka, wysokość dużych liter i sposób wyszycia.</summary>
+    public string TextFont { get; set; } = "Segoe Script";
+    public double TextHeightMm { get; set; } = 12;
+    public LetteringStyle TextStyle { get; set; } = LetteringStyle.Lines;
 
     [JsonIgnore]
     public bool HasPrintCalibration => Math.Abs(PrintScaleX - 1) > 1e-4 || Math.Abs(PrintScaleY - 1) > 1e-4;

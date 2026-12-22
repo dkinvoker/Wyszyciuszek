@@ -35,6 +35,7 @@ public static class ProjectFile
             Lines = doc.Lines.Count == 0 ? null : doc.Lines.Select(l => new LineDto
             {
                 Color = l.Color,
+                Group = l.Group == 0 ? null : l.Group,
                 Points = l.Points.SelectMany(p => new[] { MathF.Round(p.X, 2), MathF.Round(p.Y, 2) }).ToArray(),
             }).ToList(),
             Fabric = doc.FabricColor?.Hex,
@@ -94,6 +95,7 @@ public static class ProjectFile
                 .Select(l => new DetailLine
                 {
                     Color = l.Color,
+                    Group = l.Group ?? 0,
                     Points = Enumerable.Range(0, l.Points!.Length / 2).Select(i => new Vector2(l.Points[2 * i], l.Points[2 * i + 1])).ToList(),
                 }).ToList(),
             StitchHints = (dto.Stitches ?? []).Select(s => new StitchHint { Point = new Vector2(s.X, s.Y), Angle = s.Angle }).ToList(),
@@ -175,6 +177,8 @@ internal sealed class ProjectDto
 internal sealed class LineDto
 {
     public int Color { get; set; }
+    /// <summary>Numer napisu, do którego należy linia; starsze wersje go pomijają.</summary>
+    public int? Group { get; set; }
     /// <summary>x0, y0, x1, y1, … w pikselach obrazu roboczego.</summary>
     public float[]? Points { get; set; }
 }

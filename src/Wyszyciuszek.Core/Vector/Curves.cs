@@ -20,8 +20,9 @@ public static class Curves
     /// <summary>
     /// Wygładzanie Taubina (λ/μ): jak uśrednianie z sąsiadami, ale bez kurczenia się kształtu.
     /// Dla łamanej otwartej końce zostają na miejscu (tam stykają się granice kilku obszarów).
+    /// Punkty <paramref name="pinned"/> (ostre rogi) też się nie ruszają.
     /// </summary>
-    public static Vector2[] Taubin(Vector2[] points, int iterations, bool closed)
+    public static Vector2[] Taubin(Vector2[] points, int iterations, bool closed, bool[]? pinned = null)
     {
         int n = points.Length;
         if (iterations <= 0 || n < 3) return points;
@@ -29,18 +30,18 @@ public static class Curves
         var b = new Vector2[n];
         for (int it = 0; it < iterations; it++)
         {
-            Step(a, b, 0.5f, closed);
-            Step(b, a, -0.53f, closed);
+            Step(a, b, 0.5f, closed, pinned);
+            Step(b, a, -0.53f, closed, pinned);
         }
         return a;
     }
 
-    private static void Step(Vector2[] src, Vector2[] dst, float factor, bool closed)
+    private static void Step(Vector2[] src, Vector2[] dst, float factor, bool closed, bool[]? pinned)
     {
         int n = src.Length;
         for (int i = 0; i < n; i++)
         {
-            if (!closed && (i == 0 || i == n - 1))
+            if ((!closed && (i == 0 || i == n - 1)) || (pinned is not null && pinned[i]))
             {
                 dst[i] = src[i];
                 continue;
@@ -49,6 +50,52 @@ public static class Curves
             var next = src[(i + 1) % n];
             dst[i] = src[i] + factor * ((prev + next) * 0.5f - src[i]);
         }
+    }
+
+    /// <summary>
+    /// Ostre rogi granicy: miejsca, gdzie spotykają się dwa proste odcinki (róg domu, czubek dachu). Łuki — także małe
+    /// kółka — rogami nie są. Zwraca null, gdy rogów nie ma.
+    /// </summary>
+    /// <param name="points">Punkty co ok. 1 piksel (jeszcze niewygładzone).</param>
+    public static bool[]? FindCorners(Vector2[] points, bool closed)
+    {
+        const int Arm = 12;            // długość ramion (punkty)
+        const float MaxCos = 0.70f;    // zakręt co najmniej ok. 45°
+        const float MaxBend = 0.85f;   // ramiona proste z dokładnością do schodków pikseli
+        int n = points.Length;
+        if (n < 2 * Arm + 2) return null;
+        var cos = new float[n];
+        Array.Fill(cos, 1);
+        for (int i = 0; i < n; i++)
+        {
+            if (!closed && (i < Arm || i >= n - Arm)) continue;
+            Vector2 p = points[i], a = points[(i - Arm + n) % n], b = points[(i + Arm) % n];
+            Vector2 u = p - a, v = b - p;
+            float c = Vector2.Dot(u, v) / MathF.Max(1e-6f, u.Length() * v.Length());
+            if (c > MaxCos) continue;
+            float bend = 0;
+            for (int k = 1; k < Arm; k++)
+            {
+                bend = Math.Max(bend, SegmentDistanceSquared(points[(i - k + n) % n], a, p));
+                bend = Math.Max(bend, SegmentDistanceSquared(points[(i + k) % n], p, b));
+            }
+            if (bend <= MaxBend * MaxBend) cos[i] = c;
+        }
+        bool[]? corners = null;
+        for (int i = 0; i < n; i++)
+        {
+            if (cos[i] >= 1) continue;
+            bool sharpest = true;
+            for (int k = 1; k <= Arm / 2 && sharpest; k++)
+            {
+                int before = i - k, after = i + k;
+                if (closed) { before = (before + n) % n; after %= n; }
+                if (before >= 0 && cos[before] <= cos[i]) sharpest = false; // przy remisie wygrywa pierwszy
+                if (after < n && cos[after] < cos[i]) sharpest = false;
+            }
+            if (sharpest) (corners ??= new bool[n])[i] = true;
+        }
+        return corners;
     }
 
     /// <summary>Upraszczanie Douglasa–Peuckera: usuwa punkty odstające od linii o mniej niż <paramref name="tolerance"/>.</summary>
@@ -125,10 +172,12 @@ public static class Curves
     }
 
     /// <summary>
-    /// Krzywa Catmulla–Roma przez punkty, zapisana jako odcinki Béziera. Przechodzi dokładnie przez każdy punkt,
+    /// Dośrodkowa krzywa Catmulla–Roma przez punkty, zapisana jako odcinki Béziera. Przechodzi dokładnie przez każdy punkt,
     /// więc krawędzie sąsiednich obszarów (z tych samych punktów) idealnie do siebie pasują.
+    /// Wersja dośrodkowa (węzły co √odległości) nie robi pętelek ani „przestrzałów”, gdy krótki odcinek sąsiaduje z długim.
+    /// W punktach <paramref name="isCorner"/> linia się załamuje zamiast zaokrąglać.
     /// </summary>
-    public static CubicSeg[] CatmullRom(Vector2[] p, bool closed)
+    public static CubicSeg[] CatmullRom(Vector2[] p, bool closed, Func<Vector2, bool>? isCorner = null)
     {
         int n = p.Length;
         if (n < 2) return [];
@@ -139,9 +188,25 @@ public static class Curves
             Vector2 p1 = p[i], p2 = p[(i + 1) % n];
             Vector2 p0 = closed ? p[(i - 1 + n) % n] : i > 0 ? p[i - 1] : p1;
             Vector2 p3 = closed ? p[(i + 2) % n] : i + 2 < n ? p[i + 2] : p2;
-            result[i] = new CubicSeg(p1, p1 + (p2 - p0) / 6f, p2 - (p3 - p1) / 6f, p2);
+            if (isCorner is not null)
+            {
+                // w rogu krzywa zaczyna się od nowa, jak na końcu linii
+                if (isCorner(p1)) p0 = p1;
+                if (isCorner(p2)) p3 = p2;
+            }
+            result[i] = new CubicSeg(p1, Control(p0, p1, p2), Control(p3, p2, p1), p2);
         }
         return result;
+    }
+
+    /// <summary>Punkt kontrolny za <paramref name="p"/> w stronę <paramref name="next"/> (dośrodkowy Catmull–Rom).</summary>
+    private static Vector2 Control(Vector2 prev, Vector2 p, Vector2 next)
+    {
+        float a2 = Vector2.Distance(prev, p), b2 = Vector2.Distance(p, next);
+        if (b2 < 1e-6f) return p;
+        if (a2 < 1e-6f) return p + (next - p) / 3f; // koniec łamanej otwartej
+        float a = MathF.Sqrt(a2), b = MathF.Sqrt(b2);
+        return (a2 * next - b2 * prev + (2 * a2 + 3 * a * b + b2) * p) / (3 * a * (a + b));
     }
 
     /// <summary>Pole wielokąta ze znakiem (dodatnie = zgodnie z ruchem wskazówek zegara przy osi Y w dół).</summary>

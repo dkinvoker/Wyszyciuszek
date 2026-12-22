@@ -20,7 +20,7 @@ public static class Simplifier
     {
         int w = working.Width, h = working.Height;
         var lab = LabImage.From(working);
-        var (radius, sigma, passes, modePasses) = options.SmoothingParameters();
+        var (radius, sigma, passes) = options.SmoothingParameters();
         for (int p = 0; p < passes; p++) lab = Filters.Bilateral(lab, radius, sigma, ct);
         ct.ThrowIfCancellationRequested();
 
@@ -44,11 +44,15 @@ public static class Simplifier
         }
         ct.ThrowIfCancellationRequested();
 
+        var (reach, strength, boundaryPasses) = options.BoundaryParameters();
+        if (boundaryPasses > 0) lab = Filters.EdgeAvoidingBlur(lab, 3, 3f + sigma / 3, ct);
         var labels = Quantizer.Assign(lab, centers, ct);
-        labels = LabelOps.ModeFilter(labels, w, h, modePasses);
-        labels = LabelOps.PluralityFilter(labels, w, h, 2, options.PluralityPasses);
-        ct.ThrowIfCancellationRequested();
+        labels = LabelRefine.SmoothBoundaries(lab, labels, centers, reach, strength, boundaryPasses, ct);
+        // bez wygładzania zostaje szum z samych drobnych plamek — najpierw łączymy je całymi plamkami
+        if (boundaryPasses == 0) LabelOps.RemoveThinRegions(labels, w, h, options.MinRegionRadius, centers, ct: ct);
+        LabelRefine.RemoveSlivers(lab, labels, centers, options.MinRegionRadius, ct: ct);
         LabelOps.RemoveThinRegions(labels, w, h, options.MinRegionRadius, centers, ct: ct);
+        ct.ThrowIfCancellationRequested();
         LabelOps.RemoveSmallRegions(labels, w, h, options.MinRegionArea(w, h), centers, ct: ct);
 
         Normalize(labels, palette);
